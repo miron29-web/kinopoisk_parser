@@ -1,6 +1,7 @@
 from core.fetcher import Fetcher
 
 from selectolax.lexbor import LexborHTMLParser
+from urllib.parse import urlsplit
 
 MOVIE_CATEGORIES = 'https://www.kinopoisk.ru/lists/categories/movies/8/'
 
@@ -12,13 +13,19 @@ class Categories:
         res = {}
 
         html = await fetcher.get(self.cat_url)
-        tree = LexborHTMLParser(html)
+        if html:
+            tree = LexborHTMLParser(html)
 
-        categories = tree.css(".styles_root__UxY0v")
+            categories = tree.css(".styles_root__UxY0v")
 
-        for category in categories:
-            href = category.attributes.get("href")
-            title = category.css_first("span").inner_html
-            res.update({title: href})
+            if categories:
+                for category in categories:
+                    href = urlsplit(category.attributes.get("href")).path
+                    title = category.css_first("span").inner_html
 
-        return res
+                    res.update({title: href})
+
+                return res
+            else:
+                print("Не получилось найти блок категорий")
+        return {}

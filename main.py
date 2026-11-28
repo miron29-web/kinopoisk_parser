@@ -3,10 +3,10 @@ import aiohttp
 
 import json
 import re
-from bs4 import BeautifulSoup
 
 from core.fetcher import Fetcher
 from parsers.categories import Categories
+from storage.json import JsonStorage
 
 HEADERS = {
     "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
@@ -35,7 +35,7 @@ async def main():
         res = await fetcher.get(BASE_URL)
 
         config = re.search(r"\bvar\s+it\s*=\s*(\{[^;]*\})\s*;", res)
-        container = re.search(r"element2\.value\s*=\s*'([^']+)'", res)
+        container = re.search(r"element2\.value\s*=\s*'([^']+)'", res) 
 
         if config and container:
             settings = json.loads(config[1])
@@ -47,10 +47,17 @@ async def main():
                 "dzen": "1"
             }
 
-            await fetcher.post(post_url, data=data) # Отправка пост запроса с данными
+            await fetcher.post(post_url, data=data) # Отправка пост запроса с данными для доступа к сайту
 
             cat = Categories()
-            print(await cat.get_categories(fetcher))
+            jsn_storage = JsonStorage()
+
+            categories_data = await cat.get_categories(fetcher)
+            save = jsn_storage.save(data=categories_data, file_path="./data/categories.json")
+            if save: 
+                print("Категории успешно сохранены") 
+            else: 
+                print("Не получилось сохранить категории")
 
 if __name__ == '__main__':
     asyncio.run(main())
